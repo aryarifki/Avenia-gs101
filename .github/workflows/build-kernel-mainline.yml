@@ -276,6 +276,8 @@ jobs:
               meta["integrate_modules"] = bool(re.search(r'^CONFIG_INTEGRATE_MODULES=y$', cfg, re.M))
               m = re.search(r'^CONFIG_LOCALVERSION="([^"]*)"$', cfg, re.M)
               meta["localversion"] = m.group(1) if m else ""
+              rel = pathlib.Path("kernel/out/include/config/kernel.release")
+              meta["kernel_release"] = rel.read_text().strip() if rel.is_file() else "unknown"
           except FileNotFoundError:
               meta["integrate_modules"] = None
           try:
@@ -302,7 +304,7 @@ jobs:
       - name: Smoke test zip
         run: |
           set -euo pipefail
-          python3 .github/scripts/smoke_test.py --dist out
+          python3 .github/scripts/smoke_test.py --dist out --expect-version '7\.3\.'
 
       - name: Upload artifact (eksperimental — TIDAK dirilis otomatis)
         uses: actions/upload-artifact@v4
