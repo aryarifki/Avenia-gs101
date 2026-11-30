@@ -162,3 +162,19 @@ make drivers/android/binder/  -> rust_binder_main.o, rust_binderfs.o,
 **Biaya:** unduhan rustup ±250 MB + `cargo install bindgen-cli` ±2–3 menit
 (di-cache lewat `actions/cache` pada `.rustup` + `.cargo`); runner tetap di bawah
 kuota disk setelah pembersihan awal.
+
+**Hasil run 9 (`46524311854`, workflow_dispatch, sukses) — terverifikasi dari artifact:**
+
+```
+meta.json : "binder": "rust", "rust": {"CONFIG_RUST": true,
+            "CONFIG_ASHMEM_RUST": true, "rustc": "rustc 1.100.1",
+            "bindgen": "bindgen 0.72.1"}, kernel_release 7.3.0-Avenia-ybrt
+Image     : rust_binder=9, drivers/android/binder/process.rs=24,
+            binderfs=5, hwbinder=1, vndbinder=1,
+            binder,hwbinder,vndbinder=1, CFI failure=3
+dtb       : md5 65f43ca5… (identik dengan 86hm)   dtbo.img 2.867.944 B
+sha256 inner zip: 067c8bca30d95471067d746afd80eecf1a85b0b02d817ff774fced557fa2100e
+```
+
+Angka `rust_binder`/`binderfs`/`hwbinder`/`vndbinder` sama persis dengan kernel
+86hm 7.3 (9/5/1/1), jadi jalur Rust kini setara dengan build upstream.
