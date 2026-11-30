@@ -1,7 +1,7 @@
 {
-  "run": 25,
-  "repo_sha": "acbab935d001689aae371ed44ef804cc941e04ba",
-  "event": "schedule",
+  "run": 28,
+  "repo_sha": "7bec6eda9ed6fd404e5b4a53c051667c4eab054e",
+  "event": "push",
   "components": {
     "kernel": {
       "sha": "6e0e1b848bff39cecaa0ed12ce0c4da5f7bbdf62",
@@ -26,7 +26,7 @@
   },
   "susfs": "v2.3.0",
   "ksu_version": "32680",
-  "clang": "23.0.1",
+  "clang": "24.0.1",
   "localversion": "-Avenia",
   "patches": [
     {
@@ -52,13 +52,13 @@
   ],
   "droidspaces": {
     "UPSTREAM_REPO": "ravindu644/droidspaces-oss",
-    "UPSTREAM_SHA": "cdadb9eb5d0f86aacffff60776333e6f6b73a30a",
-    "UPSTREAM_DATE": "2026-11-07",
-    "DOC_SHA256": "7d3bcdde42e2fefcc2dd7e24ad95115704c68c51d6895e9b828723fd7cf009ac",
+    "UPSTREAM_SHA": "77e63323c937ae69e260aa8432d6f664997312c1",
+    "UPSTREAM_DATE": "2026-11-24",
+    "DOC_SHA256": "0a10979b5a39ced898d747f872201caf4e54a4eba26ef7bf2fc0578ba2f56ce9",
     "KABI_PATCH": "Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch",
     "KABI_PATCH_SHA256": "47fc945b2d73d9737d56c0f1c3a74cda0a95c30f9dc1b1abe546fa48940c4460",
     "REQUIREMENTS_COUNT": "20",
     "REQUIREMENTS_FILE": "configs/droidspaces.requirements",
-    "SYNCED_AT": "2026-11-08T08:43:34Z"
+    "SYNCED_AT": "2026-11-24T12:09:29Z"
   }
 }

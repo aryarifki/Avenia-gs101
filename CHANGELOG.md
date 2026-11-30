@@ -2,6 +2,23 @@
 
 Digenerate otomatis oleh CI. Setiap entri = satu rilis GitHub.
 
+## r28 — 2026-11-30
+
+Build `7bec6eda9ed6` · event `push` · `Avenia-gs101-ksu-release.zip`
+
+| Komponen | Sebelumnya | Sekarang |
+|---|---|---|
+| Kernel tree (`guacamole_sickness`) | `6e0e1b84` | `6e0e1b84` |
+| Driver KernelSU (`KernelSU@fork`) | `3f68e878` | `3f68e878` |
+| Skrip build (`scripts`) | `e65f6401` | `e65f6401` |
+| Pembungkus flash (`AnyKernel3`) | `f6162979` | `f6162979` |
+
+- `7bec6ed` feat(mainline): jalur build Linux 7.3 dari gs101_mainline _(2026-11-30)_
+- `953c17c` sync(droidspaces): requirement GKI dari upstream 77e63323c937ae69e260aa8432d6f664997312c1 _(2026-11-24)_
+
+```
+8081a652e4688494228175442b3966b18b078ca980c95a1857ff197e1ce49f63  Avenia-gs101-ksu-release.zip
+```
 ## r25 — 2026-11-16
 
 Build `acbab935d001` · event `schedule` · `Avenia-gs101-ksu-release.zip`
