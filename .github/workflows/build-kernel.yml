@@ -37,9 +37,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "patches/**"        # perubahan patch → wajib build
-      - "configs/**"        # requirement DroidSpaces berubah → wajib build
-      # edit workflow/docs sengaja TIDAK men-trigger build
+      - "patches/**"                       # perubahan patch 6.1 → wajib build
+      - "configs/droidspaces.requirements" # requirement DroidSpaces berubah
+      - "configs/droidspaces.source"       # pin/ hash patch upstream berubah
+      # configs/avenia-mainline.fragment sengaja TIDAK memicu jalur 6.1 —
+      # perubahan khas mainline tidak boleh menerbitkan rilis 6.1 baru.
 
 permissions:
   contents: read
