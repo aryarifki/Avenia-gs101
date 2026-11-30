@@ -37,6 +37,10 @@ on:
         description: "Pin Reinazhard/AnyKernel3 (kosong=raviole)"
         required: false
         default: ""
+      clang_name:
+        description: "Prebuilt AOSP clang (pin agar reproducible; kosong=clang-r639965)"
+        required: false
+        default: ""
   schedule:
     # Selasa 04:00 UTC — beda jam dengan jalur 6.1 (Senin 03:00) agar tidak rebutan runner.
     - cron: "0 4 * * 2"
@@ -164,10 +168,45 @@ jobs:
           grep -q 'flash_generic dtbo' "$AK" || { echo "::error::flash_generic dtbo hilang"; exit 1; }
           echo "AK3 guard ✓ (devicecheck oriole/raven/bluejay, do.modules=0, dtbo)"
 
+      - name: Siapkan AOSP Clang (pin + retry + verifikasi arsip)
+        env:
+          CN: ${{ inputs.clang_name || 'clang-r639965' }}
+        run: |
+          set -euo pipefail
+          BASE="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main-kernel"
+          DEST="$GITHUB_WORKSPACE/toolchain/$CN"
+          if [ ! -x "$DEST/bin/clang" ]; then
+            mkdir -p "$(dirname "$DEST")"
+            ok=0
+            for attempt in 1 2 3 4; do
+              echo ">>> clang $CN: unduh (percobaan $attempt)"
+              rm -f /var/tmp/clang.tar.gz
+              if curl -fL --retry 5 --retry-delay 5 --retry-all-errors \
+                       --connect-timeout 20 --max-time 1200 \
+                       -o /var/tmp/clang.tar.gz "$BASE/$CN.tar.gz"; then
+                if gzip -t /var/tmp/clang.tar.gz 2>/dev/null; then
+                  rm -rf "$DEST"; mkdir -p "$DEST"
+                  if tar -xzf /var/tmp/clang.tar.gz -C "$DEST"; then ok=1; break; fi
+                else
+                  echo "::warning::arsip terunduh rusak (gzip -t gagal)"
+                fi
+              fi
+              sleep $((attempt * 10))
+            done
+            rm -f /var/tmp/clang.tar.gz
+            [ "$ok" = 1 ] || { echo "::error::gagal menyiapkan clang $CN"; exit 1; }
+          fi
+          test -x "$DEST/bin/clang" || { echo "::error::$DEST/bin/clang tidak ada"; exit 1; }
+          echo "CLANG_TOOLCHAIN_DIR=$DEST" >> "$GITHUB_ENV"
+          echo "CLANG_PREBUILT_NAME=$CN" >> "$GITHUB_ENV"
+          "$DEST/bin/clang" --version | head -1
+
       - name: Build kernel (CLANG_SOURCE=aosp, IS_RELEASE, KSU=1)
         run: |
           cd "$GITHUB_WORKSPACE/kernel"
           set -o pipefail
+          CLANG_TOOLCHAIN_DIR="$CLANG_TOOLCHAIN_DIR" \
+          CLANG_PREBUILT_NAME="$CLANG_PREBUILT_NAME" \
           CLANG_SOURCE=aosp IS_RELEASE=${{ inputs.is_release || '1' }} KSU=1 ZIPNAME=Avenia \
             bash ../scripts/raviole/build.sh 2>&1 | tee ../build.log
 

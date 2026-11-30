@@ -104,3 +104,22 @@ boot di perangkat, dan perilaku runtime KSU/DroidSpaces.
   `dmesg | grep -E 'Avenia|KernelSU|integrated'` setelah flash.
 - Rollback: flash ulang `boot`, `vendor_boot`, `dtbo` dari backup (partisi lengkap,
   jangan sebagian) atau flash zip Avenia r25 jalur 6.1.
+
+## 8. Perbaikan setelah build CI pertama (2026-11-30)
+
+Dua kegagalan nyata ditemukan dari log artifact, bukan tebakan:
+
+1. **`lib/base64.c` gagal di clang 23 (AOSP r639965)**
+   `-Werror,-Wconstant-conversion`: ternary `INIT_1()` punya cabang
+   `(v) - '0' + 52` yang untuk `v = 0x7f` bernilai 131, walau cabang itu tidak
+   pernah diambil (guard `<= '9'`). Clang 23 menilai tiap operand cabang.
+   Perbaikan: `patches-mainline/9102-lib-base64-s8-cast.patch` — cast `(s8)`
+   eksplisit pada seluruh ekspresi (semantik identik; diuji 768 entri tabel
+   old-vs-new `diff` = kosong). Terverifikasi compile: `make ... lib/base64.o`.
+2. **Unduhan clang terpotong** (`gzip: unexpected end of file`) pada run manual
+   → build berhenti sebelum kompilasi. Perbaikan: workflow mengunduh clang di
+   step terpisah dengan `curl --retry-all-errors`, `gzip -t`, extract ulang, dan
+   di-pin ke `clang-r639965` (input `clang_name`) lalu menyerahkan
+   `CLANG_TOOLCHAIN_DIR` ke `build.sh`, sehingga tidak ada unduhan di tengah build.
+
+Catatan: jalur 6.1 tidak terpengaruh — build 6.1 pada commit yang sama sukses.
