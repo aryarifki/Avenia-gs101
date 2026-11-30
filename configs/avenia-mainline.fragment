@@ -53,6 +53,15 @@ CONFIG_CFS_BANDWIDTH=y
 CONFIG_CGROUP_PIDS=y
 CONFIG_MEMCG=y
 
+# --- Binder (WAJIB untuk Android) ---------------------------------------------
+# 7.3 memakai Rust binder (CONFIG_ANDROID_BINDER_IPC_RUST) yang bergantung pada
+# CONFIG_RUST. Image CI tidak punya rustc, jadi CONFIG_RUST hilang diam-diam dan
+# kernel terbit TANPA binder sama sekali (terbukti: 0 string binderfs/hwbinder).
+# Tanpa binder, system_server tidak bisa jalan. Pakai binder C yang ada di tree.
+CONFIG_ANDROID_BINDER_IPC=y
+CONFIG_ANDROID_BINDERFS=y
+# CONFIG_ANDROID_BINDER_IPC_RUST is not set
+
 # --- Hardening (nama simbol berubah di Linux 7.3) -----------------------------
 # Di 7.3, CONFIG_CFI_CLANG sudah jadi simbol *transitional*; yang berlaku adalah
 # CONFIG_CFI (kCFI). build.sh upstream masih menyetel CFI_CLANG (dari era 6.1),

@@ -232,6 +232,12 @@ jobs:
           if grep -qE '^CONFIG_MODULES=y$' out/.config; then
             echo "ANEH: CONFIG_MODULES=y padahal INTEGRATE_MODULES=y"; failed=1
           fi
+          # Binder wajib ada (C atau Rust). Tanpa ini Android tidak bisa boot:
+          # CONFIG_RUST hilang bila rustc tidak terpasang, dan binder Rust ikut hilang.
+          if ! grep -qE '^CONFIG_ANDROID_BINDER_IPC=y$' out/.config \
+             && ! grep -qE '^CONFIG_ANDROID_BINDER_IPC_RUST=y$' out/.config; then
+            echo "MISSING: binder (ANDROID_BINDER_IPC / _RUST) — Android tidak akan boot"; failed=1
+          fi
           grep -qE '^CONFIG_(CFS_BANDWIDTH|CGROUP_PIDS|MEMCG)=y$' out/.config \
             || { echo "::warning::fitur cgroup DroidSpaces tidak aktif"; }
           if [ "${{ inputs.is_release || '1' }}" = "1" ]; then
@@ -247,6 +253,7 @@ jobs:
             echo "- requirement efektif: $(grep -cE '^CONFIG_' "$REQ") simbol"
             echo "- simbol =y hilang: 0"
             echo "- CONFIG_INTEGRATE_MODULES=y, KSU=y, LOCALVERSION=-Avenia"
+            echo "- binder: $(grep -oE '^CONFIG_ANDROID_BINDER_IPC(_RUST)?=y$' out/.config | tr '\n' ' ')"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Paket artifact + metadata build
@@ -288,6 +295,8 @@ jobs:
                   s: bool(re.search(rf'^{s}=y$', cfg, re.M))
                   for s in ("CONFIG_CFI", "CONFIG_LTO_CLANG_THIN", "CONFIG_SHADOW_CALL_STACK")
               }
+              meta["binder"] = "c" if re.search(r'^CONFIG_ANDROID_BINDER_IPC=y$', cfg, re.M) else (
+                  "rust" if re.search(r'^CONFIG_ANDROID_BINDER_IPC_RUST=y$', cfg, re.M) else "none")
           except FileNotFoundError:
               meta["integrate_modules"] = None
           try:
