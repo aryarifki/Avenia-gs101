@@ -234,6 +234,12 @@ jobs:
           fi
           grep -qE '^CONFIG_(CFS_BANDWIDTH|CGROUP_PIDS|MEMCG)=y$' out/.config \
             || { echo "::warning::fitur cgroup DroidSpaces tidak aktif"; }
+          if [ "${{ inputs.is_release || '1' }}" = "1" ]; then
+            for sym in CONFIG_CFI CONFIG_LTO_CLANG_THIN CONFIG_SHADOW_CALL_STACK; do
+              grep -qE "^${sym}=y$" out/.config \
+                || { echo "MISSING hardening: ${sym}=y (release build)"; failed=1; }
+            done
+          fi
           [ "$failed" -eq 0 ] || exit 1
           echo "=== gate mainline ✓ ==="
           {
@@ -278,6 +284,10 @@ jobs:
               meta["localversion"] = m.group(1) if m else ""
               rel = pathlib.Path("kernel/out/include/config/kernel.release")
               meta["kernel_release"] = rel.read_text().strip() if rel.is_file() else "unknown"
+              meta["hardening"] = {
+                  s: bool(re.search(rf'^{s}=y$', cfg, re.M))
+                  for s in ("CONFIG_CFI", "CONFIG_LTO_CLANG_THIN", "CONFIG_SHADOW_CALL_STACK")
+              }
           except FileNotFoundError:
               meta["integrate_modules"] = None
           try:

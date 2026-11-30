@@ -52,3 +52,11 @@ CONFIG_TMPFS_POSIX_ACL=y
 CONFIG_CFS_BANDWIDTH=y
 CONFIG_CGROUP_PIDS=y
 CONFIG_MEMCG=y
+
+# --- Hardening (nama simbol berubah di Linux 7.3) -----------------------------
+# Di 7.3, CONFIG_CFI_CLANG sudah jadi simbol *transitional*; yang berlaku adalah
+# CONFIG_CFI (kCFI). build.sh upstream masih menyetel CFI_CLANG (dari era 6.1),
+# jadi tanpa baris ini release 7.3 hanya dapat LTO+SCS tanpa CFI.
+CONFIG_CFI=y
+CONFIG_LTO_CLANG_THIN=y
+CONFIG_SHADOW_CALL_STACK=y
