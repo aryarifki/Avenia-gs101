@@ -201,6 +201,52 @@ jobs:
           echo "CLANG_PREBUILT_NAME=$CN" >> "$GITHUB_ENV"
           "$DEST/bin/clang" --version | head -1
 
+      - name: Cache Rust toolchain + bindgen
+        uses: actions/cache@v4
+        with:
+          path: |
+            .rustup
+            .cargo
+          key: rust-${{ runner.os }}-1.100.1-bindgen-0.72.1
+
+      - name: Siapkan Rust toolchain (rustc 1.100.1 + rust-src + bindgen 0.72.1)
+        env:
+          RUST_VERSION: "1.100.1"
+          BINDGEN_VERSION: "0.72.1"
+        run: |
+          set -euo pipefail
+          export RUSTUP_HOME="$GITHUB_WORKSPACE/.rustup"
+          export CARGO_HOME="$GITHUB_WORKSPACE/.cargo"
+          if [ ! -x "$CARGO_HOME/bin/rustc" ]; then
+            curl -fsSL --retry 5 --retry-all-errors -o /var/tmp/rustup-init.sh https://sh.rustup.rs
+            sh /var/tmp/rustup-init.sh -y --profile minimal \
+              --default-toolchain "$RUST_VERSION" --no-modify-path
+          fi
+          export PATH="$CARGO_HOME/bin:$PATH"
+          rustup component add rust-src
+          if [ ! -x "$CARGO_HOME/bin/bindgen" ]; then
+            cargo install bindgen-cli --version "$BINDGEN_VERSION" --locked
+          fi
+          SYSROOT="$(rustc --print sysroot)"
+          RUST_LIB_SRC="$SYSROOT/lib/rustlib/src/rust/library"
+          test -f "$RUST_LIB_SRC/core/src/lib.rs" \
+            || { echo "::error::rust-src tidak lengkap di $RUST_LIB_SRC"; exit 1; }
+          {
+            echo "RUSTUP_HOME=$RUSTUP_HOME"
+            echo "CARGO_HOME=$CARGO_HOME"
+            echo "PATH=$CARGO_HOME/bin:$PATH"
+            echo "RUSTC=$CARGO_HOME/bin/rustc"
+            echo "BINDGEN=$CARGO_HOME/bin/bindgen"
+            echo "RUST_LIB_SRC=$RUST_LIB_SRC"
+            echo "LIBCLANG_PATH=$CLANG_TOOLCHAIN_DIR/lib"
+            echo "LD_LIBRARY_PATH=$CLANG_TOOLCHAIN_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          } >> "$GITHUB_ENV"
+          rustc --version
+          bindgen --version
+          LIBRARY_PATH="$LIBCLANG_PATH" CC="$CLANG_TOOLCHAIN_DIR/bin/clang" \
+            "$GITHUB_WORKSPACE/kernel/scripts/rust_is_available.sh"
+          echo "rust_is_available ✓ (rustc $(rustc --version | cut -d' ' -f2), bindgen $(bindgen --version | cut -d' ' -f2))"
+
       - name: Build kernel (CLANG_SOURCE=aosp, IS_RELEASE, KSU=1)
         run: |
           cd "$GITHUB_WORKSPACE/kernel"
@@ -209,6 +255,8 @@ jobs:
           CLANG_PREBUILT_NAME="$CLANG_PREBUILT_NAME" \
           CLANG_SOURCE=aosp IS_RELEASE=${{ inputs.is_release || '1' }} KSU=1 ZIPNAME=Avenia \
             bash ../scripts/raviole/build.sh 2>&1 | tee ../build.log
+          rustc --version > ../rustc-version.txt
+          bindgen --version > ../bindgen-version.txt
 
       - name: "Quality gate — config, KSU, mode modul terintegrasi"
         run: |
@@ -232,11 +280,13 @@ jobs:
           if grep -qE '^CONFIG_MODULES=y$' out/.config; then
             echo "ANEH: CONFIG_MODULES=y padahal INTEGRATE_MODULES=y"; failed=1
           fi
-          # Binder wajib ada (C atau Rust). Tanpa ini Android tidak bisa boot:
-          # CONFIG_RUST hilang bila rustc tidak terpasang, dan binder Rust ikut hilang.
-          if ! grep -qE '^CONFIG_ANDROID_BINDER_IPC=y$' out/.config \
-             && ! grep -qE '^CONFIG_ANDROID_BINDER_IPC_RUST=y$' out/.config; then
-            echo "MISSING: binder (ANDROID_BINDER_IPC / _RUST) — Android tidak akan boot"; failed=1
+          # Paritas 100% dengan default tree: Rust + binder Rust + ashmem Rust.
+          for sym in CONFIG_RUST CONFIG_ANDROID_BINDER_IPC_RUST CONFIG_ASHMEM_RUST; do
+            grep -qE "^${sym}=y$" out/.config \
+              || { echo "MISSING: ${sym}=y — rust toolchain tidak terpakai / paritas gagal"; failed=1; }
+          done
+          if grep -qE '^CONFIG_ANDROID_BINDER_IPC=y$' out/.config; then
+            echo "SALAH: binder C aktif padahal harus binder Rust"; failed=1
           fi
           grep -qE '^CONFIG_(CFS_BANDWIDTH|CGROUP_PIDS|MEMCG)=y$' out/.config \
             || { echo "::warning::fitur cgroup DroidSpaces tidak aktif"; }
@@ -253,7 +303,8 @@ jobs:
             echo "- requirement efektif: $(grep -cE '^CONFIG_' "$REQ") simbol"
             echo "- simbol =y hilang: 0"
             echo "- CONFIG_INTEGRATE_MODULES=y, KSU=y, LOCALVERSION=-Avenia"
-            echo "- binder: $(grep -oE '^CONFIG_ANDROID_BINDER_IPC(_RUST)?=y$' out/.config | tr '\n' ' ')"
+            echo "- binder: $(grep -oE '^CONFIG_ANDROID_BINDER_IPC(_RUST)?=y$' out/.config | tr '\n' ' ') (Rust)"
+            echo "- rustc: $(rustc --version | cut -d' ' -f2), bindgen: $(bindgen --version | cut -d' ' -f2)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Paket artifact + metadata build
@@ -297,6 +348,14 @@ jobs:
               }
               meta["binder"] = "c" if re.search(r'^CONFIG_ANDROID_BINDER_IPC=y$', cfg, re.M) else (
                   "rust" if re.search(r'^CONFIG_ANDROID_BINDER_IPC_RUST=y$', cfg, re.M) else "none")
+              meta["rust"] = {
+                  "CONFIG_RUST": bool(re.search(r'^CONFIG_RUST=y$', cfg, re.M)),
+                  "CONFIG_ASHMEM_RUST": bool(re.search(r'^CONFIG_ASHMEM_RUST=y$', cfg, re.M)),
+                  "rustc": (pathlib.Path("rustc-version.txt").read_text().strip()
+                            if pathlib.Path("rustc-version.txt").is_file() else "unknown"),
+                  "bindgen": (pathlib.Path("bindgen-version.txt").read_text().strip()
+                              if pathlib.Path("bindgen-version.txt").is_file() else "unknown"),
+              }
           except FileNotFoundError:
               meta["integrate_modules"] = None
           try:

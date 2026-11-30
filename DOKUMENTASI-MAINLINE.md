@@ -123,3 +123,42 @@ Dua kegagalan nyata ditemukan dari log artifact, bukan tebakan:
    `CLANG_TOOLCHAIN_DIR` ke `build.sh`, sehingga tidak ada unduhan di tengah build.
 
 Catatan: jalur 6.1 tidak terpengaruh — build 6.1 pada commit yang sama sukses.
+
+## 9. Paritas Rust (binder Rust + ashmem Rust) — 2026-12-01
+
+Default `raviole_defconfig` 7.3 memakai Rust binder/ashmem, jadi paritas penuh
+menuntut `CONFIG_RUST=y`. Tanpa toolchain Rust, Kconfig membuang `RUST` diam-diam
+dan kernel terbit tanpa binder sama sekali (run 5: 0 string binderfs/hwbinder).
+Percobaan pertama memakai binder C; sekarang dikembalikan ke Rust.
+
+**Syarat yang dipasang di CI (semua di-pin):**
+
+| Komponen | Versi | Catatan |
+|---|---|---|
+| `rustc` | 1.100.1 (stable, 2026-11-25) | `--profile minimal` + komponen `rust-src` |
+| `bindgen` | 0.72.1 | wajib ≥0.72.1 bila libclang ≥22 (`rust_is_available.sh`) |
+| libclang | dari AOSP clang yang dipakai build (`clang-r639965/lib/libclang.so`) | `LIBCLANG_PATH` + `LD_LIBRARY_PATH` |
+
+Preflight `scripts/rust_is_available.sh` dijalankan sebelum build; bila gagal,
+CI merah sebelum menghabiskan 12 menit kompilasi.
+
+**Verifikasi lokal (clang 19.1.7 + rustc 1.100.1 + bindgen 0.72.1):**
+
+```
+make rustavailable            -> "Rust is available!"
+make rust/                    -> rust/kernel.o, exports_*.h, built-in.a   EXIT:0
+make drivers/android/binder/  -> rust_binder_main.o, rust_binderfs.o,
+                                 rust_binder_events.o, rust_binder_hooks.o EXIT:0
+.config                       -> CONFIG_RUST=y, CONFIG_ASHMEM_RUST=y,
+                                 CONFIG_ANDROID_BINDER_IPC_RUST=y,
+                                 CONFIG_CFI=y,
+                                 CONFIG_HAVE_CFI_ICALL_NORMALIZE_INTEGERS_RUSTC=y,
+                                 # CONFIG_ANDROID_BINDER_IPC is not set
+```
+
+**Quality gate** kini menuntut `CONFIG_RUST`, `CONFIG_ANDROID_BINDER_IPC_RUST`,
+`CONFIG_ASHMEM_RUST` semua `=y`, dan **menolak** bila binder C aktif.
+
+**Biaya:** unduhan rustup ±250 MB + `cargo install bindgen-cli` ±2–3 menit
+(di-cache lewat `actions/cache` pada `.rustup` + `.cargo`); runner tetap di bawah
+kuota disk setelah pembersihan awal.

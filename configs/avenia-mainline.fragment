@@ -53,14 +53,19 @@ CONFIG_CFS_BANDWIDTH=y
 CONFIG_CGROUP_PIDS=y
 CONFIG_MEMCG=y
 
-# --- Binder (WAJIB untuk Android) ---------------------------------------------
-# 7.3 memakai Rust binder (CONFIG_ANDROID_BINDER_IPC_RUST) yang bergantung pada
-# CONFIG_RUST. Image CI tidak punya rustc, jadi CONFIG_RUST hilang diam-diam dan
-# kernel terbit TANPA binder sama sekali (terbukti: 0 string binderfs/hwbinder).
-# Tanpa binder, system_server tidak bisa jalan. Pakai binder C yang ada di tree.
-CONFIG_ANDROID_BINDER_IPC=y
-CONFIG_ANDROID_BINDERFS=y
-# CONFIG_ANDROID_BINDER_IPC_RUST is not set
+# --- Rust + Binder Rust (paritas 100% dengan default tree) --------------------
+# raviole_defconfig 7.3 memakai Rust binder (CONFIG_ANDROID_BINDER_IPC_RUST) dan
+# Rust ashmem. Keduanya bergantung pada CONFIG_RUST, yang hanya aktif bila Kbuild
+# menemukan rustc + bindgen + rust-src (scripts/rust_is_available.sh).
+# CI memasang rustc 1.100.1 (rust-src) + bindgen 0.72.1 dan mengarahkan
+# LIBCLANG_PATH ke libclang milik AOSP clang yang dipakai build, jadi RUST=y.
+# Tanpa toolchain itu, Kconfig membuang RUST diam-diam dan kernel terbit TANPA
+# binder sama sekali (pernah terjadi: 0 string binderfs/hwbinder).
+CONFIG_RUST=y
+CONFIG_ASHMEM_RUST=y
+CONFIG_ANDROID_BINDER_IPC_RUST=y
+# Binder C & binderfs C otomatis non-aktif (RUST variant depends on
+# !ANDROID_BINDER_IPC); rust_binder.o membawa rust_binderfs sendiri.
 
 # --- Hardening (nama simbol berubah di Linux 7.3) -----------------------------
 # Di 7.3, CONFIG_CFI_CLANG sudah jadi simbol *transitional*; yang berlaku adalah
