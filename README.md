@@ -28,6 +28,19 @@ Instead of maintaining a multi-gigabyte monolithic fork, `Avenia-gs101` implemen
 
 ---
 
+## 🧭 Dua jalur build (baca sebelum memilih zip)
+
+| Jalur | Sumber | Kernel | SUSFS | Root / Container | Status |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| **6.1 + SUSFS** (`build-kernel.yml`) | `Reinazhard/guacamole_sickness@staging` | Linux 6.1.177 (ACK android14-6.1, GKI + modul vendor stok) | ✅ v2.3.0 | KernelSU fork + DroidSpaces | Stabil, rilis otomatis |
+| **Mainline 7.3** (`build-kernel-mainline.yml`) | `Reinazhard/gs101_mainline@android18-7.3` | Linux 7.3.x (mainline + driver GS101 in-tree) | ❌ belum ada di upstream | KernelSU **in-tree** + DroidSpaces (+ `--cpus`/`--pids-limit`) | **Eksperimental** |
+
+Jalur mainline **tidak** mengirim `.ko`: tree memakai `CONFIG_INTEGRATE_MODULES=y`, semua driver
+dibangun ke `vmlinux` dan diinisialisasi saat userspace `insmod` memanggil modul stok. Detail
+analisis lengkap, bukti validasi, dan risiko: [`DOKUMENTASI-MAINLINE.md`](DOKUMENTASI-MAINLINE.md).
+
+---
+
 ## 📱 Supported Devices
 
 Avenia Kernel targets Google's first-generation Tensor SoC (**GS101** / platform codename `raviole`):

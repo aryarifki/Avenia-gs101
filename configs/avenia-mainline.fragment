@@ -1,0 +1,54 @@
+# =============================================================================
+# Avenia — fragment konfigurasi jalur MAINLINE (tree Reinazhard/gs101_mainline
+# @ android18-7.3, Linux 7.3.x, raviole/oriole).
+#
+# Dimerge oleh .github/workflows/build-kernel-mainline.yml ke
+# arch/arm64/configs/raviole_defconfig SEBELUM build. Setiap simbol dicek dulu
+# terhadap indeks Kconfig tree; yang tidak ada di-skip dengan ::warning::.
+#
+# KENAPA FRAGMENT, BUKAN PATCH: defconfig tree ini bergerak tiap minggu
+# (upstream aktif). Patch `@@` cepat busuk; fragment berbasis simbol tetap
+# berlaku selama namanya tidak berubah.
+# =============================================================================
+
+# --- Identitas kernel (uname -r / banner) -------------------------------------
+# build.sh menambahkan -ybrt, jadi hasil akhir: 7.3.0-Avenia-ybrt
+CONFIG_LOCALVERSION="-Avenia"
+
+# --- DroidSpaces: namespace + IPC --------------------------------------------
+# Baseline tree mematikan UTS_NS/PID_NS (baris aktif "# ... is not set").
+CONFIG_UTS_NS=y
+CONFIG_PID_NS=y
+CONFIG_IPC_NS=y
+CONFIG_SYSVIPC=y
+CONFIG_POSIX_MQUEUE=y
+CONFIG_USER_NS=y
+
+# --- DroidSpaces: jaringan container (NAT v4/v6, UFW, fail2ban) ---------------
+CONFIG_NETFILTER_ADVANCED=y
+CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y
+CONFIG_IP6_NF_NAT=y
+CONFIG_IP6_NF_TARGET_MASQUERADE=y
+CONFIG_IP_NF_TARGET_REJECT=y
+CONFIG_IP6_NF_TARGET_REJECT=y
+CONFIG_NETFILTER_XT_TARGET_LOG=y
+CONFIG_NETFILTER_XT_MATCH_RECENT=y
+CONFIG_MACVLAN=y
+
+# --- DroidSpaces: filesystem container ---------------------------------------
+CONFIG_DEVTMPFS=y
+CONFIG_TMPFS_XATTR=y
+CONFIG_TMPFS_POSIX_ACL=y
+
+# --- Fitur DroidSpaces yang di GKI 6.1 WAJIB off (batas kABI) -----------------
+# Di jalur 6.1 (guacamole_sickness) ketiga simbol ini menggeser struct
+# scheduler/cgroup → CRC ekspor bergeser → modul vendor prebuilt stok Pixel 6
+# menolak load (bootloop). Di tree mainline 7.3 TIDAK ADA modul prebuilt yang
+# harus cocok: semua driver vendor dibangun dari sumber yang sama dengan
+# kernel-nya. Karena itu aman diaktifkan, dan ini yang membuka:
+#   CONFIG_CFS_BANDWIDTH  -> DroidSpaces `--cpus` / batas CPU
+#   CONFIG_CGROUP_PIDS    -> DroidSpaces `--pids-limit`
+#   CONFIG_MEMCG          -> limit memori, memory.current/peak
+CONFIG_CFS_BANDWIDTH=y
+CONFIG_CGROUP_PIDS=y
+CONFIG_MEMCG=y

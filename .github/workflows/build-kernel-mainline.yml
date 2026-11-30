@@ -1,0 +1,317 @@
+name: build-avenia-gs101-mainline
+
+# =============================================================================
+# JALUR MAINLINE — Reinazhard/gs101_mainline (Linux 7.3.x, raviole/oriole)
+#
+# Status: EKSPERIMENTAL. Rilis otomatis TIDAK dibuat; artifact dibangun tiap
+# minggu + saat patch/fragment berubah. Publikasi rilis hanya bila input
+# `publish=1` dipilih manual.
+#
+# Kenapa terpisah dari build-kernel.yml (jalur 6.1 + SUSFS): tree mainline
+# memakai CONFIG_INTEGRATE_MODULES=y (semua driver dibangun ke vmlinux, init
+# ditunda sampai userspace insmod), TIDAK punya SUSFS, dan KernelSU-nya sudah
+# in-tree di drivers/kernelsu. Menyatukan dua jalur dalam satu workflow akan
+# memaksa patch stack/defconfig yang saling bertabrakan.
+# =============================================================================
+
+on:
+  workflow_dispatch:
+    inputs:
+      is_release:
+        description: "IS_RELEASE=1 → CFI/SCS/LTO_THIN"
+        required: false
+        default: "1"
+      publish:
+        description: "1 = terbitkan GitHub Release (eksperimental, manual)"
+        required: false
+        default: "0"
+      kernel_ref:
+        description: "Pin Reinazhard/gs101_mainline (kosong=android18-7.3)"
+        required: false
+        default: ""
+      scripts_ref:
+        description: "Pin Reinazhard/scripts (kosong=main)"
+        required: false
+        default: ""
+      ak3_ref:
+        description: "Pin Reinazhard/AnyKernel3 (kosong=raviole)"
+        required: false
+        default: ""
+  schedule:
+    # Selasa 04:00 UTC — beda jam dengan jalur 6.1 (Senin 03:00) agar tidak rebutan runner.
+    - cron: "0 4 * * 2"
+  push:
+    branches: [main]
+    paths:
+      - "patches-mainline/**"
+      - "configs/avenia-mainline.fragment"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenia-gs101-mainline-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KERNEL_REPO: Reinazhard/gs101_mainline
+  KERNEL_REF_DEFAULT: android18-7.3
+  SCRIPTS_REPO: Reinazhard/scripts
+  AK3_REPO: Reinazhard/AnyKernel3
+
+jobs:
+  build:
+    name: avenia-gs101 mainline (KernelSU in-tree + DroidSpaces)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repo CI
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Bebaskan disk runner
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /etc/mysql /etc/php \
+            /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force 2>/dev/null || true
+          df -h /
+
+      - name: Dependencies host
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential cpio dwarves flex kmod \
+            libssl-dev libncurses-dev lz4 rsync wget zip
+
+      - name: Clone upstream (kernel mainline + scripts + AnyKernel3)
+        env:
+          KREF: ${{ inputs.kernel_ref }}
+          SREF: ${{ inputs.scripts_ref }}
+          AREF: ${{ inputs.ak3_ref }}
+        run: |
+          set -euo pipefail
+          clone_pin() {
+            url="$1"; ref="$2"; dir="$3"
+            echo ">>> $url @ ${ref:-<default>} → $dir"
+            if [ -n "$ref" ] && git clone --depth 1 --branch "$ref" "$url" "$dir" 2>/dev/null; then
+              :
+            else
+              rm -rf "$dir"
+              git clone --depth 1 "$url" "$dir"
+              if [ -n "$ref" ]; then
+                git -C "$dir" fetch --depth 1 origin "$ref" || {
+                  echo "::error::gagal fetch '$ref'"; exit 1; }
+                git -C "$dir" checkout -q FETCH_HEAD
+              fi
+            fi
+            git -C "$dir" log -1 --format='    HEAD %H %cs %s'
+          }
+          clone_pin "https://github.com/$KERNEL_REPO"  "${KREF:-$KERNEL_REF_DEFAULT}" kernel
+          clone_pin "https://github.com/$SCRIPTS_REPO" "${SREF:-main}"    scripts
+          clone_pin "https://github.com/$AK3_REPO"     "${AREF:-raviole}"  kernel/AnyKernel3
+
+      - name: KernelSU in-tree (drivers/kernelsu) — tidak ada clone eksternal
+        run: |
+          set -euo pipefail
+          grep -q '^config KSU$' kernel/drivers/kernelsu/Kconfig \
+            || { echo "::error::drivers/kernelsu tidak ada — tree ini bukan yang diharapkan"; exit 1; }
+          grep -m1 '^KSU_VERSION' kernel/drivers/kernelsu/Kbuild
+          # Placeholder kosong: build.sh hanya butuh direktori KSU ada agar tidak
+          # meng-clone fork eksternal (driver root sudah in-tree).
+          mkdir -p kernel/KernelSU
+          git -C kernel log -1 --format='kernel HEAD %H %cs %s'
+
+      - name: Terapkan patch Avenia mainline (patches-mainline/*.patch)
+        run: |
+          set -euo pipefail
+          cd kernel
+          shopt -s nullglob
+          files=(../patches-mainline/*.patch)
+          [ ${#files[@]} -gt 0 ] || { echo "::error::tidak ada patch mainline"; exit 1; }
+          for p in "${files[@]}"; do
+            echo ">>> applying $p"
+            patch -p1 --forward < "$p"
+          done
+
+      - name: Merge fragment kernel (identitas + DroidSpaces + cgroup)
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/merge_config_fragment.py \
+            --tree kernel \
+            --defconfig kernel/arch/arm64/configs/raviole_defconfig \
+            --fragment configs/avenia-mainline.fragment \
+            --fragment configs/droidspaces.requirements \
+            --resolved "$GITHUB_WORKSPACE/requirements.resolved"
+
+      - name: Branding + guard AnyKernel3
+        run: |
+          set -euo pipefail
+          AK=kernel/AnyKernel3/anykernel.sh
+          sed -i 's|^kernel.string=.*|kernel.string=Avenia Kernel by aryarifki|' "$AK"
+          grep -q '^kernel.string=Avenia Kernel by aryarifki$' "$AK" \
+            || { echo "::error::kernel.string gagal di-set"; exit 1; }
+          for d in oriole raven bluejay; do
+            grep -qE "^device\.name[0-9]+=${d}$" "$AK" \
+              || { echo "::error::device-check '$d' hilang dari AK3 upstream"; exit 1; }
+          done
+          grep -qE '^do\.devicecheck=1$' "$AK" || { echo "::error::do.devicecheck bukan 1"; exit 1; }
+          grep -qE '^do\.modules=0$' "$AK" \
+            || { echo "::error::do.modules bukan 0 — tree mainline tidak punya .ko (semua =y via INTEGRATE_MODULES)"; exit 1; }
+          grep -q 'flash_generic dtbo' "$AK" || { echo "::error::flash_generic dtbo hilang"; exit 1; }
+          echo "AK3 guard ✓ (devicecheck oriole/raven/bluejay, do.modules=0, dtbo)"
+
+      - name: Build kernel (CLANG_SOURCE=aosp, IS_RELEASE, KSU=1)
+        run: |
+          cd "$GITHUB_WORKSPACE/kernel"
+          set -o pipefail
+          CLANG_SOURCE=aosp IS_RELEASE=${{ inputs.is_release || '1' }} KSU=1 ZIPNAME=Avenia \
+            bash ../scripts/raviole/build.sh 2>&1 | tee ../build.log
+
+      - name: "Quality gate — config, KSU, mode modul terintegrasi"
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/kernel"
+          REQ="$GITHUB_WORKSPACE/requirements.resolved"
+          [ -s "$REQ" ] || { echo "::error::requirements.resolved kosong"; exit 1; }
+          failed=0
+          while IFS= read -r line; do
+            sym="${line%%=*}"
+            case "$line" in
+              *=y) grep -qE "^${sym}=y$" out/.config \
+                     || { echo "MISSING: ${sym}"; failed=1; } ;;
+            esac
+          done < "$REQ"
+          grep -qE '^CONFIG_LOCALVERSION="-Avenia"$' out/.config \
+            || { echo "MISSING: CONFIG_LOCALVERSION=-Avenia"; failed=1; }
+          grep -qE '^CONFIG_KSU=y$' out/.config || { echo "MISSING: CONFIG_KSU=y"; failed=1; }
+          grep -qE '^CONFIG_INTEGRATE_MODULES=y$' out/.config \
+            || { echo "MISSING: CONFIG_INTEGRATE_MODULES=y — tanpa ini kernel butuh .ko yang tidak kita kirim"; failed=1; }
+          if grep -qE '^CONFIG_MODULES=y$' out/.config; then
+            echo "ANEH: CONFIG_MODULES=y padahal INTEGRATE_MODULES=y"; failed=1
+          fi
+          grep -qE '^CONFIG_(CFS_BANDWIDTH|CGROUP_PIDS|MEMCG)=y$' out/.config \
+            || { echo "::warning::fitur cgroup DroidSpaces tidak aktif"; }
+          [ "$failed" -eq 0 ] || exit 1
+          echo "=== gate mainline ✓ ==="
+          {
+            echo "### Quality gate mainline"
+            echo "- requirement efektif: $(grep -cE '^CONFIG_' "$REQ") simbol"
+            echo "- simbol =y hilang: 0"
+            echo "- CONFIG_INTEGRATE_MODULES=y, KSU=y, LOCALVERSION=-Avenia"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Paket artifact + metadata build
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          ZIP=$(ls kernel/AnyKernel3/*.zip | head -1)
+          cp "$ZIP" out/
+          ( cd out && sha256sum "$(basename "$ZIP")" > checksums.txt && cat checksums.txt )
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess
+
+          def git_log(path):
+              t = subprocess.check_output(["git", "-C", path, "log", "-1",
+                                           "--format=%H%n%cs%n%s"], text=True).strip().split("\n")
+              return {"sha": t[0], "date": t[1], "subject": t[2]}
+
+          meta = {
+              "line": "mainline-7.3",
+              "experimental": True,
+              "run": int(os.environ["GITHUB_RUN_NUMBER"]),
+              "repo_sha": os.environ["GITHUB_SHA"],
+              "event": os.environ["GITHUB_EVENT_NAME"],
+              "components": {
+                  "kernel": git_log("kernel"),
+                  "scripts": git_log("scripts"),
+                  "ak3": git_log("kernel/AnyKernel3"),
+              },
+              "kernel_repo": "Reinazhard/gs101_mainline",
+          }
+          try:
+              cfg = pathlib.Path("kernel/out/.config").read_text(errors="ignore")
+              meta["integrate_modules"] = bool(re.search(r'^CONFIG_INTEGRATE_MODULES=y$', cfg, re.M))
+              m = re.search(r'^CONFIG_LOCALVERSION="([^"]*)"$', cfg, re.M)
+              meta["localversion"] = m.group(1) if m else ""
+          except FileNotFoundError:
+              meta["integrate_modules"] = None
+          try:
+              kb = pathlib.Path("kernel/drivers/kernelsu/Kbuild").read_text(errors="ignore")
+              m = re.search(r'^KSU_VERSION\s*:=\s*(\d+)', kb, re.M)
+              meta["ksu_version"] = m.group(1) if m else "unknown"
+          except FileNotFoundError:
+              meta["ksu_version"] = "unknown"
+          meta["susfs"] = "n/a (upstream susfs4ksu belum ada untuk Linux 7.3)"
+          try:
+              log = pathlib.Path("build.log").read_text(errors="ignore")
+              m = re.findall(r'clang version (\d+\.\d+\.\d+)', log)
+              meta["clang"] = m[-1] if m else "unknown"
+          except FileNotFoundError:
+              meta["clang"] = "unknown"
+          meta["patches"] = [
+              {"file": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+              for p in sorted(pathlib.Path("patches-mainline").glob("*.patch"))
+          ]
+          pathlib.Path("out/meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+          print(json.dumps(meta, indent=2))
+          PY
+
+      - name: Smoke test zip
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/smoke_test.py --dist out
+
+      - name: Upload artifact (eksperimental — TIDAK dirilis otomatis)
+        uses: actions/upload-artifact@v4
+        with:
+          name: avenia-gs101-mainline-artifact
+          path: out/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload log GAGAL (debug)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-failed-mainline
+          path: |
+            build.log
+            kernel/out/.config
+            requirements.resolved
+          retention-days: 3
+          if-no-files-found: ignore
+
+  publish:
+    name: Publikasi rilis manual (eksperimental)
+    needs: build
+    if: inputs.publish == '1'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: avenia-gs101-mainline-artifact
+          path: dist
+
+      - name: Susun catatan rilis
+        run: python3 .github/scripts/mainline_release_notes.py --meta dist/meta.json --out release-notes.md
+
+      - name: Terbitkan rilis
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: avenia-gs101-mainline-r${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Avenia gs101 mainline r${{ github.run_number }} (eksperimental)
+          body_path: release-notes.md
+          files: |
+            dist/*.zip
+            dist/checksums.txt
+            dist/meta.json
+          fail_on_unmatched_files: true
+          make_latest: false
