@@ -229,6 +229,10 @@ jobs:
           fi
           SYSROOT="$(rustc --print sysroot)"
           RUST_LIB_SRC="$SYSROOT/lib/rustlib/src/rust/library"
+          # GITHUB_ENV hanya berlaku untuk step berikutnya; untuk preflight ini
+          # variabelnya harus diekspor langsung di shell yang sama.
+          export LIBCLANG_PATH="$CLANG_TOOLCHAIN_DIR/lib"
+          export LD_LIBRARY_PATH="$LIBCLANG_PATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           test -f "$RUST_LIB_SRC/core/src/lib.rs" \
             || { echo "::error::rust-src tidak lengkap di $RUST_LIB_SRC"; exit 1; }
           {
