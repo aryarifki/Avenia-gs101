@@ -247,6 +247,10 @@ jobs:
           } >> "$GITHUB_ENV"
           rustc --version
           bindgen --version
+          # Preflight dijalankan di shell yang sama → RUSTC/BINDGEN harus diekspor
+          # langsung di sini (GITHUB_ENV baru berlaku untuk step berikutnya).
+          export RUSTC="$CARGO_HOME/bin/rustc"
+          export BINDGEN="$CARGO_HOME/bin/bindgen"
           LIBRARY_PATH="$LIBCLANG_PATH" CC="$CLANG_TOOLCHAIN_DIR/bin/clang" \
             "$GITHUB_WORKSPACE/kernel/scripts/rust_is_available.sh"
           echo "rust_is_available ✓ (rustc $(rustc --version | cut -d' ' -f2), bindgen $(bindgen --version | cut -d' ' -f2))"
