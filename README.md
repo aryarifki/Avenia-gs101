@@ -20,7 +20,20 @@
 
 ---
 
-## 📖 Overview
+## Table of Contents
+
+- [Overview](#overview)
+- [Dua jalur build (baca sebelum memilih zip)](#dua-jalur-build-baca-sebelum-memilih-zip)
+- [Supported Devices](#supported-devices)
+- [Technical Specifications](#technical-specifications)
+- [Features & Advantages](#features--advantages)
+- [Patch Architecture](#patch-architecture)
+- [Installation Guide](#installation-guide)
+- [Automated CI/CD Pipeline](#automated-cicd-pipeline)
+- [Credits & Acknowledgements](#credits--acknowledgements)
+- [License](#license)
+
+## Overview
 
 **Avenia Kernel** is an advanced, custom-tailored Android kernel distribution specifically designed for the **Google Tensor GS101** platform powering the Google Pixel 6 series. Built on the upstream `android14-6.1` LTS tree, Avenia blends uncompromising system responsiveness and military-grade compiler hardening with seamless next-generation root management (**KernelSU**), deep kernel-level anti-detection filesystem stealth (**SUSFS**), and full Linux container virtualization compatibility (**DroidSpaces**).
 
@@ -28,7 +41,7 @@ Instead of maintaining a multi-gigabyte monolithic fork, `Avenia-gs101` implemen
 
 ---
 
-## 🧭 Dua jalur build (baca sebelum memilih zip)
+## Dua jalur build (baca sebelum memilih zip)
 
 | Jalur | Sumber | Kernel | SUSFS | Root / Container | Status |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -41,7 +54,7 @@ analisis lengkap, bukti validasi, dan risiko: [`DOKUMENTASI-MAINLINE.md`](DOKUME
 
 ---
 
-## 📱 Supported Devices
+## Supported Devices
 
 Avenia Kernel targets Google's first-generation Tensor SoC (**GS101** / platform codename `raviole`):
 
@@ -56,7 +69,7 @@ Avenia Kernel targets Google's first-generation Tensor SoC (**GS101** / platform
 
 ---
 
-## ⚙️ Technical Specifications
+## Technical Specifications
 
 ```ini
 [Kernel Information]
@@ -81,19 +94,19 @@ Packaging       = AnyKernel3 (flashes boot, vendor_boot, and dtbo)
 
 ---
 
-## ✨ Features & Advantages
+## Features & Advantages
 
-### 🛡️ 1. In-Tree KernelSU (Fork v3.0.0+ / Version 32680)
+### 1. In-Tree KernelSU (Fork v3.0.0+ / Version 32680)
 - **Native Kernel Driver**: KernelSU is integrated directly into the kernel core rather than loaded as a delayed loadable module, ensuring immediate root readiness upon early boot.
 - **Full Architecture Support**: Complete feature handlers including `sucompat`, `adb_root`, `sulog`, `selinux_hide`, and non-blocking file descriptor wrappers (`ksu_wrapper_*`).
 - **Standard Ecosystem Compatibility**: Works out of the box with the official KernelSU manager application (`me.weishu.kernelsu`).
 
-### 👻 2. Complete SUSFS Integration (Kernel-Level Stealth)
+### 2. Complete SUSFS Integration (Kernel-Level Stealth)
 - **Mount & Path Concealment**: Employs `sus_path` and `sus_mount` hooks to prevent detection of rooted filesystems, binaries, and temporary mount overlays.
 - **Spoofing Suite**: Integrated `sus_kstat` spoofing for `vfs_statfs`, `show_map_vma`, `proc_fd_seq`, and `inotify_fdinfo`, as well as `uname` and `avc_log` spoofing.
 - **Open-Redirect & SDCard Monitor**: Advanced FUSE redirection and continuous sdcard monitoring (`susfs_sdcard_monitor`) to seamlessly bypass banking app protections, root detectors, and Play Integrity checks.
 
-### 🐧 3. Native DroidSpaces Container Support (Zero kABI Breakage)
+### 3. Native DroidSpaces Container Support (Zero kABI Breakage)
 - **Custom kABI Padding Alignment ([Patch 9001](patches/9001-GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch))**: 
   Unlike standard ACK kernels where enabling IPC namespaces alters `task_struct` offsets and breaks vendor binary modules (camera, modem, GPU drivers), Avenia introduces a specialized kABI fix utilizing free padding slots (slots 6–8) in `task_struct` (`include/linux/sched.h`).
 - **Complete Virtualization & Namespace Suite ([Patch 9002](patches/9002-DroidSpaces-raviole_defconfig.patch))**:
@@ -102,13 +115,13 @@ Packaging       = AnyKernel3 (flashes boot, vendor_boot, and dtbo)
 - **SUSFS Daemon Coexistence ([Patch 9003](patches/9003-exempt-droidspacesd-susfs.patch))**:
   Exempts the `droidspacesd` daemon from mount-hiding isolation. You can safely activate root hiding and containerized Linux distributions (Debian, Arch Linux, Alpine, Ubuntu) simultaneously without mount visibility collisions.
 
-### ⚡ 4. Modern Networking & Virtualization
+### 4. Modern Networking & Virtualization
 - **In-Kernel WireGuard**: `CONFIG_WIREGUARD=y` for fast, efficient, battery-friendly encrypted VPN tunneling at wire speed.
 - **Kernel-based Virtual Machine (KVM)**: `CONFIG_KVM=y` fully enabled for native virtualization tasks and developer sandboxes.
 
 ---
 
-## 🧩 Patch Architecture
+## Patch Architecture
 
 The kernel image is assembled via modular, layered patches applied on top of the upstream staging tree:
 
@@ -127,7 +140,7 @@ Avenia-gs101/
 
 ---
 
-## 🚀 Installation Guide
+## Installation Guide
 
 ### Prerequisites
 1. An unlocked bootloader on Google Pixel 6 (`oriole`), Pixel 6 Pro (`raven`), or Pixel 6a (`bluejay`).
@@ -173,7 +186,7 @@ dmesg | grep "Avenia Kernel"
 
 ---
 
-## 🛠️ Automated CI/CD Pipeline
+## Automated CI/CD Pipeline
 
 Builds are powered by GitHub Actions (`ubuntu-24.04`), ensuring reproducibility and clean compilation:
 
@@ -187,7 +200,7 @@ Builds are powered by GitHub Actions (`ubuntu-24.04`), ensuring reproducibility 
 
 ---
 
-## 🤝 Credits & Acknowledgements
+## Credits & Acknowledgements
 
 Avenia Kernel is built upon the dedicated work of the open-source Android and Linux kernel engineering communities. Deep gratitude and first-hand attribution go to:
 
@@ -210,6 +223,10 @@ Avenia Kernel is built upon the dedicated work of the open-source Android and Li
 
 ---
 
-## 📜 License
+## License
 
 This project is licensed under the **GNU General Public License v2.0** ([GPL-2.0](LICENSE)) in accordance with the Linux kernel upstream licensing requirements.
+
+---
+
+<p align="center">Maintained by <a href="https://github.com/aryarifki">Arya Rifki</a> · <a href="https://avenia.my.id">avenia.my.id</a></p>
