@@ -1,5 +1,5 @@
 # DroidSpaces — requirement defconfig untuk Avenia (GKI 6.1 / android14-6.1)
-# Sumber: ravindu644/droidspaces-oss @ 7103b9f8aa9f (2026-12-09)
+# Sumber: ravindu644/droidspaces-oss @ 19520652a238 (2026-12-12)
 # Dokumen: Documentation/Kernel-Configuration.md → 'GKI kernels' → Step 2
 #
 # DIGENERATE OTOMATIS oleh .github/workflows/sync-droidspaces.yml.
