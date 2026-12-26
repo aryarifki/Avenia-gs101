@@ -1,10 +1,10 @@
 # Pin sumber DroidSpaces — digenerate otomatis, jangan edit manual.
 UPSTREAM_REPO=ravindu644/droidspaces-oss
-UPSTREAM_SHA=9a06ba91eb90ba228bd0bcae6ca62844318f0792
-UPSTREAM_DATE=2026-12-25
+UPSTREAM_SHA=c071f8ade1d64ac6815235c6a688ec2e2f76f30d
+UPSTREAM_DATE=2026-12-26
 DOC_SHA256=6696c677132e9a320742c71ee7ec1bb5bc6ccaf11463d07497a2706c8c25cdb7
 KABI_PATCH=Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch
 KABI_PATCH_SHA256=47fc945b2d73d9737d56c0f1c3a74cda0a95c30f9dc1b1abe546fa48940c4460
 REQUIREMENTS_COUNT=20
 REQUIREMENTS_FILE=configs/droidspaces.requirements
-SYNCED_AT=2026-12-25T08:43:44Z
+SYNCED_AT=2026-12-26T08:19:57Z
