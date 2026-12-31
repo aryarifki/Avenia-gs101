@@ -2,6 +2,42 @@
 
 Digenerate otomatis oleh CI. Setiap entri = satu rilis GitHub.
 
+## r44 — 2026-12-31
+
+Build `403a5ffb0e79` · event `workflow_dispatch` · `Avenia-gs101-ksu-release.zip`
+
+| Komponen | Sebelumnya | Sekarang |
+|---|---|---|
+| Kernel tree (`guacamole_sickness`) | `6e0e1b84` | `6e0e1b84` |
+| Driver KernelSU (`KernelSU@fork`) | `3f68e878` | `3f68e878` |
+| Skrip build (`scripts`) | `e65f6401` | `e65f6401` |
+| Pembungkus flash (`AnyKernel3`) | `f6162979` | `f6162979` |
+
+- `403a5ff` sync(droidspaces): requirement GKI dari upstream 0fd9cc57c4f87491b045b8089ea73e35a244ba6f _(2026-12-31)_
+- `50bb62c` sync(droidspaces): requirement GKI dari upstream c071f8ade1d64ac6815235c6a688ec2e2f76f30d _(2026-12-26)_
+- `5a6696d` sync(droidspaces): requirement GKI dari upstream 9a06ba91eb90ba228bd0bcae6ca62844318f0792 _(2026-12-25)_
+- `d9bde36` sync(droidspaces): requirement GKI dari upstream 0595f961392fe755ef0da6dacc592064d41cc3a7 _(2026-12-16)_
+- `48a2bf2` sync(droidspaces): requirement GKI dari upstream 7a4822dc5996bec1d01eb2627960c41b1ed482a1 _(2026-12-13)_
+- `ef25866` sync(droidspaces): requirement GKI dari upstream 19520652a238d860faebc1b4115a16e11b757dd2 _(2026-12-12)_
+- `17c52ed` sync(droidspaces): requirement GKI dari upstream 7103b9f8aa9f2b45560b52b696c722d5a6ec1e6e _(2026-12-10)_
+- `0845b10` docs: standardize README structure, TOC, badges, and headings _(2026-12-10)_
+- `863f31a` sync(droidspaces): requirement GKI dari upstream 0fbda4015a33543162269fd229e08634934d2297 _(2026-12-07)_
+- `f13af65` sync(droidspaces): requirement GKI dari upstream 7bf4efabf8b8ce9a23feabbb323a79c28bb38672 _(2026-12-06)_
+- `b16d48c` sync(droidspaces): requirement GKI dari upstream 624c9c55c59a7187f84ec8bb6d01865d46506024 _(2026-12-05)_
+- `998223e` sync(droidspaces): requirement GKI dari upstream cddfb8c099314f27acee8e2146796534bc149925 _(2026-12-04)_
+- `fe4ef37` docs(mainline): catat hasil run 9 — binder Rust aktif, paritas string dengan 86hm _(2026-12-01)_
+- `6b6ed00` fix(mainline): ekspor RUSTC/BINDGEN untuk preflight rust_is_available _(2026-12-01)_
+- `c2e0376` fix(mainline): ekspor LIBCLANG_PATH sebelum preflight rust_is_available _(2026-12-01)_
+- `624bd16` feat(mainline): binder Rust + ashmem Rust — paritas penuh dengan default tree _(2026-12-01)_
+- `bfddc48` fix(mainline): aktifkan binder C — image 7.3 sebelumnya terbit TANPA binder _(2026-11-30)_
+- `0fd0c85` fix(mainline): aktifkan CONFIG_CFI (kCFI) + gate hardening release 7.3 _(2026-11-30)_
+- `18ce3f8` fix(mainline): smoke test terima 7.3 + simpan kernel_release di meta _(2026-11-30)_
+- `e6a0c93` ci(6.1): jangan rebuild jalur 6.1 saat configs/avenia-mainline.fragment berubah _(2026-11-30)_
+- `9a40637` fix(mainline): lib/base64 cast s8 (clang 23 -Wconstant-conversion) + pin & verifikasi AOSP clang _(2026-11-30)_
+
+```
+c934e85bf30c68cf27ea0170a4090e3a69cb929cf696af7411d6a64b4ad32faa  Avenia-gs101-ksu-release.zip
+```
 ## r28 — 2026-11-30
 
 Build `7bec6eda9ed6` · event `push` · `Avenia-gs101-ksu-release.zip`
